@@ -90,12 +90,13 @@ public class SecurityConfig {
 		    }
 		};
 
-		http.csrf(csrf -> csrf.csrfTokenRepository(loggingRepository)
+		http.cors(cors -> cors.configurationSource(corsConfigurationSource()))
+		.csrf(csrf -> csrf.csrfTokenRepository(loggingRepository)
 				.csrfTokenRequestHandler(
 				        new SpaCsrfTokenRequestHandler())
 				        .ignoringRequestMatchers("/h2-console/**")
 				    ) // Disabled for stateless REST API --previous version
-				.cors(Customizer.withDefaults())
+				
 				.authorizeHttpRequests(auth -> auth
 						
 						.requestMatchers(EndpointRequest.toAnyEndpoint()).hasRole("ADMIN")
