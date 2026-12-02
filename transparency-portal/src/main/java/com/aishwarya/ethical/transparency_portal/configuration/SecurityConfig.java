@@ -2,6 +2,7 @@ package com.aishwarya.ethical.transparency_portal.configuration;
 
 import java.util.List;
 
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -15,6 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -23,7 +26,12 @@ import com.aishwarya.ethical.transparency_portal.security.JwtAuthenticationEntry
 import com.aishwarya.ethical.transparency_portal.security.JwtAuthenticationFilter;
 import com.aishwarya.ethical.transparency_portal.security.OAuth2SuccessHandler;
 import com.aishwarya.ethical.transparency_portal.security.SpaCsrfTokenRequestHandler;
-import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.security.web.context.NullSecurityContextRepository;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 
 @Configuration
 @EnableWebSecurity
@@ -51,8 +59,49 @@ public class SecurityConfig {
 		        CookieCsrfTokenRepository.withHttpOnlyFalse();
 
 		csrfRepository.setCookiePath("/");
+		
+		//for prod environment, set SameSite=None and Secure=true for the CSRF cookie
+//		csrfRepository.setCookieCustomizer(cookie -> cookie
+//		        .sameSite("None")
+//		        .secure(true)
+//		);
+		
+		//for dev environment, set SameSite=Lax and Secure=false for the CSRF cookie
+		csrfRepository.setCookieCustomizer(cookie -> cookie
+		        .sameSite("Lax")
+		        .secure(false)
+		);
+		
+		CsrfTokenRepository loggingRepository = new CsrfTokenRepository() {
 
-		http.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
+		    @Override
+		    public CsrfToken generateToken(HttpServletRequest request) {
+		        return csrfRepository.generateToken(request);
+		    }
+
+		    @Override
+		    public CsrfToken loadToken(HttpServletRequest request) {
+		        return csrfRepository.loadToken(request);
+		    }
+
+		    @Override
+		    public void saveToken(
+		            CsrfToken token,
+		            HttpServletRequest request,
+		            HttpServletResponse response) {
+
+		        if (token == null) {
+		            new RuntimeException(
+		                "CSRF TOKEN CLEARED - CALLER TRACE"
+		            ).printStackTrace();
+		        }
+
+		        csrfRepository.saveToken(token, request, response);
+		    }
+		};
+
+
+		http.csrf(csrf -> csrf.csrfTokenRepository(loggingRepository)
 				.csrfTokenRequestHandler(
 				        new SpaCsrfTokenRequestHandler())
 				        .ignoringRequestMatchers("/h2-console/**")
@@ -111,7 +160,14 @@ public class SecurityConfig {
 						.successHandler(oAuth2SuccessHandler))
 
 				// Stateless session management because we use JWTs
-				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))                
+				//.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))       
+				
+				.securityContext(context -> context
+					    .securityContextRepository(new NullSecurityContextRepository())
+					)
+					.requestCache(cache -> cache
+					    .requestCache(new NullRequestCache())
+					)
 				;
 
 		// Add the JWT filter before Spring Security's username/password filter
@@ -140,7 +196,7 @@ public class SecurityConfig {
 	            List.of("GET", "POST", "PUT", "DELETE", "OPTIONS","PATCH"));
 
 	    configuration.setAllowedHeaders(
-	            List.of("*"));
+	            List.of("Authorization", "Cache-Control", "Content-Type", "X-XSRF-TOKEN", "Accept", "Origin"));
 
 	    configuration.setAllowCredentials(true);
 
