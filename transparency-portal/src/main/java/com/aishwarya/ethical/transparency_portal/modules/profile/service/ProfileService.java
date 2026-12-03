@@ -65,9 +65,10 @@ public class ProfileService {
         if (!productRepository.existsById(productId)) {
             throw new ProductNotFoundException("Product not found with id: " + productId);
         }
-        Long currentUserId = currentUser(loginIdentifier).getId();
+        Long currentUserId = loginIdentifier == null ? null : currentUser(loginIdentifier).getId();
         return reviewRepository.findByProductIdOrderByCreatedAtDesc(productId).stream()
-                .map(review -> toReviewDTO(review, review.getUser().getId().equals(currentUserId))).toList();
+                .map(review -> toReviewDTO(review, currentUserId != null
+                        && review.getUser().getId().equals(currentUserId))).toList();
     }
 
     @Transactional(readOnly = true)

@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -74,6 +75,9 @@ public class SecurityConfig {
 						
 						// Authentication endpoints - Allow unauthenticated login
 						.requestMatchers("/auth/**","/csrf").permitAll()
+						
+						 // Allow anyone to view reviews
+					    .requestMatchers(HttpMethod.GET, "/api/v1/productsapi/*/reviews").permitAll()
 
 						// Product API endpoints - Allow public product browsing
 						.requestMatchers("/api/v1/productsapi/**").permitAll()
