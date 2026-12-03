@@ -2,6 +2,7 @@ package com.aishwarya.ethical.transparency_portal.modules.product.controller;
 
 import java.util.List;
 
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -83,7 +84,9 @@ public class ProductController {
 	 */
 	@GetMapping("/{id}/reviews")
 	public List<ReviewDTO> getProductReviews(Authentication authentication, @PathVariable Long id) {
-		return profileService.getProductReviews(authentication.getName(), id);
+		String loginIdentifier = authentication != null && authentication.isAuthenticated()
+				&& !(authentication instanceof AnonymousAuthenticationToken) ? authentication.getName() : null;
+		return profileService.getProductReviews(loginIdentifier, id);
 	}
 
 	@GetMapping("/{id}/review-tags")
