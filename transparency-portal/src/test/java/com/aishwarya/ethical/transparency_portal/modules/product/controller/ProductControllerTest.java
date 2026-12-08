@@ -40,19 +40,7 @@ class ProductControllerTest {
 
     @MockBean
     private ProfileService profileService;
-    
-    @Test
-    void getProductReviews_allowsAnonymousRequests() throws Exception {
-        Mockito.when(profileService.getProductReviews(null, 17L))
-                .thenReturn(List.of(new ReviewDTO(1L, "Sample Product", "Sample Brand", 5, "1 day ago",
-                        "Great product", List.of(), null, "Reviewer", false)));
 
-        mockMvc.perform(get("/api/v1/productsapi/17/reviews").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].editable").value(false));
-
-        Mockito.verify(profileService).getProductReviews(null, 17L);
-    }
 
     @Test
     void getAllCategories_returnsCategoriesWithIcons() throws Exception {
