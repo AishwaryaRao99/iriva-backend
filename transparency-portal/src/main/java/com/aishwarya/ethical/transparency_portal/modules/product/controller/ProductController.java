@@ -4,7 +4,6 @@ import java.util.List;
 
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -24,7 +23,6 @@ import com.aishwarya.ethical.transparency_portal.modules.profile.service.Profile
 
 @RestController
 @RequestMapping("/api/v1/productsapi")
-@CrossOrigin(origins = "http://localhost:5173")
 public class ProductController {
 	private final ProductService productService;
 	private final ProfileService profileService;
