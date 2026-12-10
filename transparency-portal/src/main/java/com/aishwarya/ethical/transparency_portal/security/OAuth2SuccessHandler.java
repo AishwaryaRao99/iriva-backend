@@ -29,13 +29,15 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
 	private final OAuth2UserService oAuth2UserService;
 	private final JWTUtil jwtUtil;
+	private final SecurityProperties securityProperties;
 
-	@Value("${oauth2.redirect-url:https://iriva-frontend.vercel.app}")
+	@Value("${oauth2.redirect-url:http://localhost:5173}")
 	private String redirectUrl;
 
-	public OAuth2SuccessHandler(OAuth2UserService oAuth2UserService, JWTUtil jwtUtil) {
+	public OAuth2SuccessHandler(OAuth2UserService oAuth2UserService, JWTUtil jwtUtil, SecurityProperties securityProperties) {
 		this.oAuth2UserService = oAuth2UserService;
 		this.jwtUtil = jwtUtil;
+		this.securityProperties = securityProperties;
 	}
 
 	@Override
@@ -49,6 +51,7 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 
 				// Extract user information from OAuth2 principal
 				String email = oAuth2User.getAttribute("email");				
+				log.info("OAuth2 authentication successful for user: {}", email);
 				String name = oAuth2User.getAttribute("name");
 				String providerId = oAuth2User.getAttribute("sub"); // Google uses 'sub' for unique ID
 
@@ -59,21 +62,20 @@ public class OAuth2SuccessHandler extends SimpleUrlAuthenticationSuccessHandler 
 				Collection<String> roles = extractRoles(user.getRole());
 				String jwt = jwtUtil.generateToken(email, roles);
 
+				log.info("JWT token generated for OAuth2 user: {}", email);
+
 				// Set JWT as HTTP-only cookie with secure settings
 				
 				@SuppressWarnings("null")
 				ResponseCookie cookie = ResponseCookie.from("jwt", jwt)
-						.httpOnly(true)
-						.secure(true) // Set to true in production with HTTPS
-						.path("/")
+						.httpOnly(securityProperties.isHttpOnly())
+						.secure(securityProperties.isSecure()) 
+						.path(securityProperties.getPath())
 						.maxAge(Duration.ofHours(1))
-						.sameSite("None") // In production with different domains, use "None" and set secure=true
+						.sameSite(securityProperties.getSameSite()) 
 						.build();
 
 				response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
-
-				// Send response with user information
-				//sendAuthenticationResponse(response, jwt, user);
 				
 				//redirect to react app
 				getRedirectStrategy().sendRedirect(request, response, redirectUrl);

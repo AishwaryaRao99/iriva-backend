@@ -33,5 +33,4 @@ public class SpaCsrfTokenRequestHandler implements CsrfTokenRequestHandler {
 		// Decode the XOR-masked token sent in the request header
 		return this.xor.resolveCsrfTokenValue(request, csrfToken);
 	}
-
 }

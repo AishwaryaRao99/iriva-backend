@@ -7,7 +7,6 @@ import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -22,6 +21,7 @@ import com.aishwarya.ethical.transparency_portal.modules.user.model.LoginResult;
 import com.aishwarya.ethical.transparency_portal.modules.user.model.UserDTO;
 import com.aishwarya.ethical.transparency_portal.modules.user.model.UserModel;
 import com.aishwarya.ethical.transparency_portal.modules.user.service.UserService;
+import com.aishwarya.ethical.transparency_portal.security.SecurityProperties;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -34,10 +34,13 @@ public class AuthenticationController {
 
 	private final AuthenticationService authenticationService;
 	private final UserService userService;
+	private final SecurityProperties securityProperties;
 
-	public AuthenticationController(UserService userService, AuthenticationService authenticationService) {
+	public AuthenticationController(UserService userService, AuthenticationService authenticationService,
+			SecurityProperties securityProperties) {
 		this.authenticationService = authenticationService;
 		this.userService = userService;
+		this.securityProperties = securityProperties;
 	}
 
 	@PostMapping("/login")
@@ -47,11 +50,10 @@ public class AuthenticationController {
 		try {
 			// Authenticate user and store user info
 			LoginResult loginResult = authenticationService.authenticate(loginRequest);
-
-			ResponseCookie cookie = ResponseCookie.from("jwt", loginResult.getJwt()).httpOnly(true).secure(true) // true in production
-					.path("/").maxAge(Duration.ofHours(1)).sameSite("None") // in prod it is none since we use different
-																			// domains -
-					.build(); // vercel and render for each
+			ResponseCookie cookie = ResponseCookie.from("jwt", loginResult.getJwt())
+					.httpOnly(securityProperties.isHttpOnly()).secure(securityProperties.isSecure())
+					.path(securityProperties.getPath()).maxAge(Duration.ofHours(1))
+					.sameSite(securityProperties.getSameSite()).build();
 
 			log.info("Login successful for user: {}", loginRequest.getUsername());
 
@@ -67,8 +69,9 @@ public class AuthenticationController {
 	@PostMapping("/logout")
 	public ResponseEntity<String> logout() {
 
-		ResponseCookie cookie = ResponseCookie.from("jwt", "").httpOnly(true).secure(true) // true in production
-				.path("/").sameSite("None").maxAge(Duration.ZERO).build(); //same site none since we use different domains
+		ResponseCookie cookie = ResponseCookie.from("jwt", "").httpOnly(securityProperties.isHttpOnly())
+				.secure(securityProperties.isSecure()) // true in production
+				.path(securityProperties.getPath()).sameSite(securityProperties.getSameSite()).maxAge(0).build();
 
 		return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body("Logout successful");
 	}
