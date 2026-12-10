@@ -1,5 +1,6 @@
 package com.aishwarya.ethical.transparency_portal.modules.product.model;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.ForeignKey;
@@ -7,7 +8,6 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
-import jakarta.persistence.Lob;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.Getter;
@@ -25,16 +25,14 @@ public class ProductInsightsEntity {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Lob
 	private String informationQualitySummary;
 
-	@Lob
 	private String evidenceQualitySummary;
 
-	@Lob
+	@Column(columnDefinition = "jsonb")
 	private String findingsJson;
 
-	@Lob
+	@Column(columnDefinition = "jsonb")
 	private String sourcesJson;
 
 	@OneToOne(fetch = FetchType.LAZY)

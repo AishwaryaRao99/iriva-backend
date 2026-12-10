@@ -11,14 +11,15 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.context.NullSecurityContextRepository;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
+import org.springframework.security.web.savedrequest.NullRequestCache;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -26,13 +27,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.aishwarya.ethical.transparency_portal.security.JwtAuthenticationEntryPoint;
 import com.aishwarya.ethical.transparency_portal.security.JwtAuthenticationFilter;
 import com.aishwarya.ethical.transparency_portal.security.OAuth2SuccessHandler;
+import com.aishwarya.ethical.transparency_portal.security.SecurityProperties;
 import com.aishwarya.ethical.transparency_portal.security.SpaCsrfTokenRequestHandler;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
-import org.springframework.security.web.context.NullSecurityContextRepository;
-import org.springframework.security.web.savedrequest.NullRequestCache;
 
 @Configuration
 @EnableWebSecurity
@@ -46,11 +45,13 @@ public class SecurityConfig {
 	private final JwtAuthenticationFilter jwtAuthenticationFilter;
 	private final JwtAuthenticationEntryPoint authenticationEntryPoint;
 	private final OAuth2SuccessHandler oAuth2SuccessHandler;
+	private final SecurityProperties securityProperties;
 	
-	public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, JwtAuthenticationEntryPoint authenticationEntryPoint, OAuth2SuccessHandler oAuth2SuccessHandler) {
+	public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter, JwtAuthenticationEntryPoint authenticationEntryPoint, OAuth2SuccessHandler oAuth2SuccessHandler, SecurityProperties securityProperties) {
 		this.jwtAuthenticationFilter = jwtAuthenticationFilter;
 		this.authenticationEntryPoint = authenticationEntryPoint;
 		this.oAuth2SuccessHandler = oAuth2SuccessHandler;
+		this.securityProperties = securityProperties;
 	}
 
 	@Bean
@@ -59,50 +60,14 @@ public class SecurityConfig {
 		CookieCsrfTokenRepository csrfRepository =
 		        CookieCsrfTokenRepository.withHttpOnlyFalse();
 
-		csrfRepository.setCookiePath("/");
-		
-		//for prod environment, set SameSite=None and Secure=true for the CSRF cookie
-//		csrfRepository.setCookieCustomizer(cookie -> cookie
-//		        .sameSite("None")
-//		        .secure(true)
-//		);
-		
-		//for dev environment, set SameSite=Lax and Secure=false for the CSRF cookie
+		csrfRepository.setCookiePath(securityProperties.getPath());
+
 		csrfRepository.setCookieCustomizer(cookie -> cookie
-		        .sameSite("Lax")
-		        .secure(false)
+		        .sameSite(securityProperties.getSameSite())
+		        .secure(securityProperties.isSecure())
 		);
-		
-		CsrfTokenRepository loggingRepository = new CsrfTokenRepository() {
 
-		    @Override
-		    public CsrfToken generateToken(HttpServletRequest request) {
-		        return csrfRepository.generateToken(request);
-		    }
-
-		    @Override
-		    public CsrfToken loadToken(HttpServletRequest request) {
-		        return csrfRepository.loadToken(request);
-		    }
-
-		    @Override
-		    public void saveToken(
-		            CsrfToken token,
-		            HttpServletRequest request,
-		            HttpServletResponse response) {
-
-		        if (token == null) {
-		            new RuntimeException(
-		                "CSRF TOKEN CLEARED - CALLER TRACE"
-		            ).printStackTrace();
-		        }
-
-		        csrfRepository.saveToken(token, request, response);
-		    }
-		};
-
-
-		http.csrf(csrf -> csrf.csrfTokenRepository(loggingRepository)
+		http.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
 				.csrfTokenRequestHandler(
 				        new SpaCsrfTokenRequestHandler())
 				        .ignoringRequestMatchers("/h2-console/**")
@@ -131,9 +96,6 @@ public class SecurityConfig {
 
 						// Test endpoints - Allow JWT token generation for testing
 						.requestMatchers("/api/test/**").permitAll()
-
-						// for h2 console access - dev purposes only -- change this in prod
-						.requestMatchers("/h2-console/**").permitAll()
 										
 						.requestMatchers("/swagger-ui/**","/v3/api-docs/**").permitAll()
 						
@@ -195,7 +157,7 @@ public class SecurityConfig {
 	    CorsConfiguration configuration = new CorsConfiguration();
 
 	    configuration.setAllowedOrigins(
-	            List.of("http://localhost:5173"));
+	            List.of(securityProperties.getFrontendUrl()));
 
 	    configuration.setAllowedMethods(
 	            List.of("GET", "POST", "PUT", "DELETE", "OPTIONS","PATCH"));

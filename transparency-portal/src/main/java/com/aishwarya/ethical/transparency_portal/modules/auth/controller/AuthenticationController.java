@@ -21,6 +21,7 @@ import com.aishwarya.ethical.transparency_portal.modules.user.model.LoginResult;
 import com.aishwarya.ethical.transparency_portal.modules.user.model.UserDTO;
 import com.aishwarya.ethical.transparency_portal.modules.user.model.UserModel;
 import com.aishwarya.ethical.transparency_portal.modules.user.service.UserService;
+import com.aishwarya.ethical.transparency_portal.security.SecurityProperties;
 
 import jakarta.validation.Valid;
 import lombok.extern.slf4j.Slf4j;
@@ -33,10 +34,13 @@ public class AuthenticationController {
 
 	private final AuthenticationService authenticationService;
 	private final UserService userService;
+	private final SecurityProperties securityProperties;
 
-	public AuthenticationController(UserService userService, AuthenticationService authenticationService) {
+	public AuthenticationController(UserService userService, AuthenticationService authenticationService,
+			SecurityProperties securityProperties) {
 		this.authenticationService = authenticationService;
 		this.userService = userService;
+		this.securityProperties = securityProperties;
 	}
 
 	@PostMapping("/login")
@@ -46,10 +50,11 @@ public class AuthenticationController {
 		try {
 			// Authenticate user and store user info
 			LoginResult loginResult = authenticationService.authenticate(loginRequest);
-			ResponseCookie cookie = ResponseCookie.from("jwt", loginResult.getJwt()).httpOnly(true).secure(false)
-					.path("/").maxAge(Duration.ofHours(1)).sameSite("Lax") // in prod it is none since we use different domains -
-					.build();														// vercel and render for each
-					
+			ResponseCookie cookie = ResponseCookie.from("jwt", loginResult.getJwt())
+					.httpOnly(securityProperties.isHttpOnly()).secure(securityProperties.isSecure())
+					.path(securityProperties.getPath()).maxAge(Duration.ofHours(1))
+					.sameSite(securityProperties.getSameSite()).build();
+
 			log.info("Login successful for user: {}", loginRequest.getUsername());
 
 			return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString())
@@ -64,8 +69,9 @@ public class AuthenticationController {
 	@PostMapping("/logout")
 	public ResponseEntity<String> logout() {
 
-		ResponseCookie cookie = ResponseCookie.from("jwt", "").httpOnly(true).secure(false) // true in production
-				.path("/").sameSite("Lax").maxAge(0).build();
+		ResponseCookie cookie = ResponseCookie.from("jwt", "").httpOnly(securityProperties.isHttpOnly())
+				.secure(securityProperties.isSecure()) // true in production
+				.path(securityProperties.getPath()).sameSite(securityProperties.getSameSite()).maxAge(0).build();
 
 		return ResponseEntity.ok().header(HttpHeaders.SET_COOKIE, cookie.toString()).body("Logout successful");
 	}
@@ -81,7 +87,8 @@ public class AuthenticationController {
 			// Register user via AuthenticationService
 			RegisterResponse registerResponse = authenticationService.register(registerRequest);
 
-			log.info("Registration successful for user: {} (ID: {})", registerRequest.getUsername(), registerResponse.getUserId());
+			log.info("Registration successful for user: {} (ID: {})", registerRequest.getUsername(),
+					registerResponse.getUserId());
 
 			// Return 201 Created status with registration details
 			return ResponseEntity.status(org.springframework.http.HttpStatus.CREATED).body(registerResponse);
@@ -97,25 +104,19 @@ public class AuthenticationController {
 		// This endpoint can be used to expose OAuth2 login information if needed
 		return ResponseEntity.ok("OAuth2 login information");
 	}
-	
+
 	@GetMapping("/me")
 	public ResponseEntity<UserDTO> getCurrentUser(Authentication authentication) {
 
-	    String email = authentication.getName();
+		String email = authentication.getName();
 
-	    UserModel user = userService.findByEmail(email);
+		UserModel user = userService.findByEmail(email);
 
-	    return ResponseEntity.ok(convertToDTO(user));
+		return ResponseEntity.ok(convertToDTO(user));
 	}
-	
+
 	private UserDTO convertToDTO(UserModel user) {
-	    return new UserDTO(
-	        user.getId(),
-	        user.getDisplayName(),
-	        user.getEmail(),
-	        user.getUsername(),
-	        user.getRole(),
-	        user.getProfileImageUrl()
-	    );
+		return new UserDTO(user.getId(), user.getDisplayName(), user.getEmail(), user.getUsername(), user.getRole(),
+				user.getProfileImageUrl());
 	}
 }
