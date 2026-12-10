@@ -120,7 +120,7 @@ public class SecurityConfig {
 				.exceptionHandling(exception -> exception
 					    .authenticationEntryPoint(authenticationEntryPoint))
 
-				.headers(headers -> headers.frameOptions(frame -> frame.disable()))
+				.headers(headers -> headers.frameOptions(frame -> frame.deny()))
 
 				// OAuth2 Login Configuration - for "Continue with Google"
 				.oauth2Login(oauth2 -> oauth2
