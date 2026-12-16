@@ -46,6 +46,7 @@ jobs:
           COOKIE_SECURE: ${{ vars.COOKIE_SECURE }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          DB_INIT_MODE: ${{ secrets.DB_INIT_MODE }}
 
         run: |
           mvn -B clean verify \
