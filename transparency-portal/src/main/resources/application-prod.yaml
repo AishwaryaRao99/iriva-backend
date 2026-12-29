@@ -14,6 +14,9 @@ spring:
     default-schema: public
     schemas: public
     clean-disabled: true
+    url: ${FLYWAY_URL:${DB_URL}}
+    user: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
   security:
     oauth2:
