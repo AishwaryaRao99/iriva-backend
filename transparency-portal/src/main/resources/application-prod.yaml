@@ -6,18 +6,6 @@ spring:
   sql:
     init:
       mode: ${DB_INIT_MODE:never}
-  flyway:
-    enabled: ${FLYWAY_ENABLED:false}
-    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE_ENABLED:false}
-    baseline-version: 1
-    baseline-description: "Existing Iriva schema"
-    default-schema: public
-    schemas: public
-    clean-disabled: true
-    url: ${FLYWAY_URL:${DB_URL}}
-    user: ${DB_USERNAME}
-    password: ${DB_PASSWORD}
-
   security:
     oauth2:
       client:
