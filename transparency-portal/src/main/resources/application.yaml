@@ -22,6 +22,17 @@ spring:
     driverClassName: org.postgresql.Driver
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+    baseline-on-migrate: ${FLYWAY_BASELINE_ON_MIGRATE_ENABLED:false}
+    baseline-version: 1
+    baseline-description: "Existing Iriva schema"
+    default-schema: public
+    schemas: public
+    clean-disabled: true
+    url: ${FLYWAY_URL:${DB_URL}}
+    user: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
 
 jwt:
   secret: ${JWT_SECRET}
