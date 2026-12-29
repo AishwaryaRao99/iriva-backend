@@ -22,9 +22,6 @@ spring:
     driverClassName: org.postgresql.Driver
   jpa:
     database-platform: org.hibernate.dialect.PostgreSQLDialect
-    hibernate:
-      ddl-auto: update
-    defer-datasource-initialization: true
 
 jwt:
   secret: ${JWT_SECRET}
