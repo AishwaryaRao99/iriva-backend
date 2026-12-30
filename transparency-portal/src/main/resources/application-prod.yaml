@@ -17,6 +17,8 @@ spring:
     url: ${FLYWAY_URL:${DB_URL}}
     user: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    connect-retries: 5
+    connect-retries-interval: 2s
 
   security:
     oauth2:
