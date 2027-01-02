@@ -42,6 +42,10 @@ oauth2:
   redirect-url: ${OAUTH2_REDIRECT_URL:http://localhost:5173}
 
 iriva:
+  image-storage:
+    supabase:
+      url: ${SUPABASE_URL:}
+      service-role-key: ${SUPABASE_SERVICE_ROLE_KEY:}
   security:
     cookie:
       same-site: ${COOKIE_SAME_SITE:Lax}

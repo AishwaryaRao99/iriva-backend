@@ -1,5 +1,6 @@
 package com.aishwarya.ethical.transparency_portal.modules.product.model;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
@@ -53,6 +54,9 @@ public class ProductModel {
 	
 	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<IngredientItemEntity> ingredients;
+
+	@OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+	private List<ProductImage> images = new ArrayList<>();
 	
 	@OneToOne(cascade = CascadeType.ALL)
 	@JoinColumn(name = "transparency_analysis_id", foreignKey = @ForeignKey(name = "fk_product_transparency_analysis"))
